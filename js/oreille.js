@@ -1,5 +1,5 @@
-// Onglet Oreille et théorie : niveaux au choix pour intervalles, accords, progressions et théorie.
-import { h, pick, weightedPick } from './ui.js';
+// Oreille et théorie : niveaux au choix pour intervalles, accords, progressions, motifs et théorie.
+import { h, pick, weightedPick, bestTag, resultTag } from './ui.js';
 import * as audio from './audio.js';
 import * as midi from './midi.js';
 import * as store from './store.js';
@@ -43,24 +43,19 @@ export function render(el, app, params = {}) {
   const root = h('div', { class: 'stack' });
   el.append(root);
 
-  function header() {
-    return h('div', { class: 'stack' },
-      h('div', { class: 'page-head' }, h('h1', { class: 'display' }, 'Oreille et théorie')),
-      h('div', { class: 'seg scroll', role: 'tablist' }, MODES.map(([id, label]) =>
-        h('button', { type: 'button', role: 'tab', 'aria-selected': mode === id ? 'true' : 'false', class: mode === id ? 'on' : '', onclick: () => { mode = id; home(); } }, label))));
-  }
+  // Le titre et le choix de l'exercice sont dans la barre du haut et la page Oreille.
+  function header() { return null; }
   function stopMidi() { if (cleanupMidi) cleanupMidi(); cleanupMidi = null; }
   const bestKey = (lvl, extra = '') => `${mode}:N${lvl}${extra}`;
 
   function levelCards(levels, describe, onPick, extra = '') {
     return h('div', { class: 'levels' }, levels.map((L) => {
       const best = store.getBest(bestKey(L.n, extra));
-      const stars = best == null ? 0 : best >= 90 ? 3 : best >= 70 ? 2 : best >= 50 ? 1 : 0;
-      return h('button', { type: 'button', class: 'card level', onclick: () => onPick(L) },
+      return h('button', { type: 'button', class: `card level${best >= 80 ? ' valid' : ''}`, onclick: () => onPick(L) },
         h('span', { class: 'level-n hand' }, `Niveau ${L.n}`),
         h('strong', null, L.name),
         h('span', { class: 'muted small' }, describe(L)),
-        h('span', { class: 'stars', 'aria-label': `${stars} étoile${stars > 1 ? 's' : ''} sur 3` }, '★'.repeat(stars) + '☆'.repeat(3 - stars), best != null ? h('span', { class: 'muted small' }, ` meilleur : ${best} %`) : null));
+        bestTag(best));
     }));
   }
 
@@ -182,9 +177,8 @@ export function render(el, app, params = {}) {
       stopMidi();
       const pct = correct * 10;
       store.setBest(bestKey(L.n, isInt ? `:${dir}` : ''), pct);
-      const out = store.award('oreille', correct * 2 + (correct >= 8 ? 5 : 0), { activity: 'oreille', label: isInt ? `Intervalles ${DIRS[dir].toLowerCase()} · niveau ${L.n}` : `Accords · niveau ${L.n}`, score: pct, correct, total: SESSION });
-      app.celebrate(out);
-      results(stage, correct, out, () => earQuiz(L));
+      store.award('oreille', correct * 2 + (correct >= 8 ? 5 : 0), { activity: 'oreille', label: isInt ? `Intervalles ${DIRS[dir].toLowerCase()} · niveau ${L.n}` : `Accords · niveau ${L.n}`, score: pct, correct, total: SESSION });
+            results(stage, correct, () => earQuiz(L));
     }
     next();
   }
@@ -238,9 +232,8 @@ export function render(el, app, params = {}) {
     function finish() {
       const pct = correct * 10;
       store.setBest(bestKey(L.n), pct);
-      const out = store.award('oreille', correct * 2 + (correct >= 8 ? 5 : 0), { activity: 'oreille', label: `Progressions · niveau ${L.n}`, score: pct, correct, total: SESSION });
-      app.celebrate(out);
-      results(stage, correct, out, () => progQuiz(L));
+      store.award('oreille', correct * 2 + (correct >= 8 ? 5 : 0), { activity: 'oreille', label: `Progressions · niveau ${L.n}`, score: pct, correct, total: SESSION });
+            results(stage, correct, () => progQuiz(L));
     }
     next();
   }
@@ -279,16 +272,14 @@ export function render(el, app, params = {}) {
     function finish() {
       const pct = correct * 10;
       store.setBest(bestKey(L.n), pct);
-      const out = store.award('theorie', correct * 3 + (correct >= 8 ? 5 : 0), { activity: 'theorie', label: `Théorie · ${THEMES[theme].label} · niveau ${L.n}`, score: pct, correct, total: SESSION });
-      app.celebrate(out);
-      results(stage, correct, out, () => theoryQuiz(L));
+      store.award('theorie', correct * 3 + (correct >= 8 ? 5 : 0), { activity: 'theorie', label: `Théorie · ${THEMES[theme].label} · niveau ${L.n}`, score: pct, correct, total: SESSION });
+            results(stage, correct, () => theoryQuiz(L));
     }
     next();
   }
 
-  function results(stage, correct, out, again) {
-    stage.replaceChildren(h('div', { class: 'score' }, `${correct} / ${SESSION}`),
-      h('div', { class: 'xp-gain' }, `+${out.gained} XP`, out.capped ? h('span', { class: 'muted small' }, ' (plafond du jour)') : null),
+  function results(stage, correct, again) {
+    stage.replaceChildren(h('div', { class: 'score' }, `${correct} / ${SESSION}`), resultTag(Math.round((correct / SESSION) * 100)),
       h('p', { class: 'muted' }, 'Les questions ratées reviendront plus souvent.'),
       h('div', { class: 'row center' },
         h('button', { class: 'btn ghost', type: 'button', onclick: home }, 'Niveaux'),

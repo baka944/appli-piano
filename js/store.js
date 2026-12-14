@@ -110,7 +110,41 @@ export function load() {
   state = data ? normalize(data) : fresh(false);
   applySeeds();
   migrateDomainCap();
+  migrateNotes();
+  migrateQuizBest();
   return state;
+}
+
+// Un seul quiz (14 déc. 2026) : Culture, Harmonie, Écriture classique. Les meilleurs scores des anciens
+// quiz y sont repris (le meilleur des deux pour Harmonie). Les anciennes clés restent, rien n'est effacé.
+// Les cartes à retourner étaient auto-évaluées : leurs scores ne sont pas repris.
+function migrateQuizBest() {
+  const b = state.best || (state.best = {});
+  const MAP = { 'culture:quiz:harmonie': ['culture:quiz:harmonisation', 'culture:quiz:modes'], 'culture:quiz:ecriture': ['culture:ecriture'] };
+  let changed = false;
+  for (const [to, froms] of Object.entries(MAP)) {
+    const vals = froms.map((k) => b[k]).filter((v) => v != null);
+    if (!vals.length) continue;
+    const m = Math.max(...vals);
+    if (b[to] == null || m > b[to]) { b[to] = m; changed = true; }
+  }
+  if (changed) writeJson(dataKey(players.current), state);
+}
+
+// Morceaux simplifiés (14 déc. 2026) : une seule zone de notes par morceau.
+// Les notes des anciens sujets de travail (Thème, Accompagnement…) y sont recopiées, une fois.
+function migrateNotes() {
+  const FLAG = 'notes-simples';
+  state.migrations = state.migrations || [];
+  if (state.migrations.includes(FLAG)) return;
+  state.songs.forEach((song) => {
+    const parts = [];
+    if (song.notes && song.notes.trim()) parts.push(song.notes.trim());
+    (song.modules || []).forEach((m) => { if (m.notes && m.notes.trim()) parts.push(`${m.name} : ${m.notes.trim()}`); });
+    song.notes = parts.join('\n\n');
+  });
+  state.migrations.push(FLAG);
+  writeJson(dataKey(players.current), state);
 }
 
 // Le plafond de 300 XP par jour est passé de « toute la journée » à « par domaine » (3 nov. 2026).
@@ -193,6 +227,8 @@ export function save(touch = true) {
 export function replace(data) {
   state = normalize(data);
   migrateDomainCap();
+  migrateNotes();
+  migrateQuizBest();
   writeJson(dataKey(players.current), state);
   listeners.forEach((f) => f(state));
 }
@@ -233,6 +269,8 @@ export function importJson(text) {
   delete parsed.player;
   state = normalize(parsed);
   migrateDomainCap();
+  migrateNotes();
+  migrateQuizBest();
   save();
 }
 export function reset() { state = fresh(false); save(); }

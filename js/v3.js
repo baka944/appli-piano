@@ -1,13 +1,11 @@
-// V3 : licks et relevés, voicings et fioritures, impro guidée, dictée de motifs.
-import { h, svg, toast, pick, weightedPick, shuffle, sleep } from './ui.js';
+// V3 : licks et relevés, voicings et fioritures, dictée de motifs.
+import { h, svg, toast, pick, weightedPick, shuffle, sleep, bestTag, resultTag } from './ui.js';
 import * as store from './store.js';
 import * as audio from './audio.js';
 import * as midi from './midi.js';
 import { screenKeyboard, chordCollector, mark } from './keyboard.js';
-import { KEYS, CIRCLE_FOURTHS, nameFr, pc, CHORDS, chordSymbol, transpose, majorScale, parseGrid, PROGRESSIONS, realize } from './music.js';
-import { LICKS, LEVELS, CONTEXTS, CONTEXT_TYPE, FIORITURES, VOICINGS, QUAL, CONSIGNES, CHAINS } from './licks-data.js';
-import * as playalong from './playalong.js';
-import { allPatterns } from './rythme.js';
+import { KEYS, CIRCLE_FOURTHS, nameFr, pc, CHORDS, chordSymbol, transpose, PROGRESSIONS, realize } from './music.js';
+import { LICKS, LEVELS, CONTEXTS, CONTEXT_TYPE, FIORITURES, VOICINGS, QUAL, CHAINS } from './licks-data.js';
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const PC = ['do', 'do♯', 'ré', 'mi♭', 'mi', 'fa', 'fa♯', 'sol', 'la♭', 'la', 'si♭', 'si'];
@@ -302,8 +300,7 @@ export function licks(root, app) {
   let view = 'biblio';
   function header() {
     return h('div', { class: 'stack' },
-      h('div', { class: 'page-head' }, h('h1', { class: 'display' }, 'Licks'),
-        h('p', { class: 'lead' }, 'Le vocabulaire le plus enseigné en bebop, blues, funk, neo soul et modal, du plus facile au plus dur. À écouter, jouer en rythme et transposer dans les 12 tonalités.')),
+      h('p', { class: 'lead' }, 'Le vocabulaire le plus enseigné en bebop, blues, funk, neo soul et modal, du plus facile au plus dur. À écouter, jouer en rythme et transposer dans les 12 tonalités.'),
       h('div', { class: 'seg', role: 'tablist' }, [['biblio', 'Bibliothèque'], ['releves', 'Mes relevés']].map(([id, l]) =>
         h('button', { type: 'button', role: 'tab', 'aria-selected': view === id ? 'true' : 'false', class: view === id ? 'on' : '', onclick: () => { view = id; home(); } }, l))));
   }
@@ -319,7 +316,8 @@ export function licks(root, app) {
         const bestR = store.getBest(`lick:${l.id}:rythme`);
         root.append(h('button', { type: 'button', class: 'card pick', onclick: () => detail(l) },
           h('span', { class: 'pick-title' }, l.name),
-          h('span', { class: 'muted small' }, `${l.level ? `Niveau ${l.level} · ${LEVELS[l.level].toLowerCase()} · ` : ''}Sur ${CONTEXTS[l.over].label} · ${l.notes.length} notes${best != null ? ` · notes : ${best} %` : ''}${bestR != null ? ` · en rythme : ${bestR} %` : ''}`)));
+          h('span', { class: 'muted small' }, `${l.level ? `${LEVELS[l.level]} · ` : ''}Sur ${CONTEXTS[l.over].label} · ${l.notes.length} notes`),
+          h('span', { class: 'row gap4' }, bestTag(bestR, 'En rythme'), best != null ? bestTag(best, 'Notes') : null)));
       });
     });
   }
@@ -383,9 +381,8 @@ export function licks(root, app) {
         label = 'Notes justes du premier coup';
         store.setBest(`lick:${l.id}`, score);
       }
-      const out = store.award('licks', Math.min(40, 6 + keys.length * 3) + (score >= 90 ? 4 : 0) + (mode === 'rythme' ? 3 : 0), { activity: 'licks', label: `Lick ${l.name}${mode === 'rythme' ? ' en rythme' : ''}${keys.length > 1 ? ' · 12 tonalités' : ''}${mode === 'rythme' ? ` · ${opt.bpm} BPM` : ''}`, score });
-      app.celebrate(out);
-      box.replaceChildren(h('div', { class: 'score' }, `${score} %`), h('p', { class: 'muted' }, label), h('div', { class: 'xp-gain' }, `+${out.gained} XP`),
+      store.award('licks', Math.min(40, 6 + keys.length * 3) + (score >= 90 ? 4 : 0) + (mode === 'rythme' ? 3 : 0), { activity: 'licks', label: `Lick ${l.name}${mode === 'rythme' ? ' en rythme' : ''}${keys.length > 1 ? ' · 12 tonalités' : ''}${mode === 'rythme' ? ` · ${opt.bpm} BPM` : ''}`, score });
+            box.replaceChildren(h('div', { class: 'score' }, `${score} %`), h('p', { class: 'muted' }, label), resultTag(score),
         h('div', { class: 'row' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => detail(l) }, 'Retour'), h('button', { class: 'btn', type: 'button', onclick: () => practice(l, keys, mode, opt) }, 'Rejouer')));
     };
     const run = () => {
@@ -463,9 +460,8 @@ export function licks(root, app) {
             if (notes.length < 2) { toast('Joue au moins deux notes.', 'bad'); return; }
             (s.releves = s.releves || []).unshift({ id: `rel-${Date.now().toString(36)}`, name: nameIn.value.trim() || 'Ma phrase', song: songSel.value, notes: notes.map((n) => ({ ...n })) });
             store.save();
-            const out = store.award('licks', 8, { activity: 'licks', label: `Relevé : ${nameIn.value.trim() || 'Ma phrase'}` });
-            app.celebrate(out);
-            toast('Relevé enregistré.');
+            store.award('licks', 8, { activity: 'licks', label: `Relevé : ${nameIn.value.trim() || 'Ma phrase'}` });
+                        toast('Relevé enregistré.');
             home();
           } }, 'Enregistrer'))));
   }
@@ -486,9 +482,8 @@ export function licks(root, app) {
           if (i < shifts.length) { run(); return; }
           const n = r.notes.length * shifts.length;
           const score = Math.round((n / (n + errs)) * 100);
-          const out = store.award('licks', Math.min(40, 5 + shifts.length * 3), { activity: 'licks', label: `Relevé ${r.name}${shifts.length > 1 ? ' · 12 tonalités' : ''}`, score });
-          app.celebrate(out);
-          box.replaceChildren(h('div', { class: 'score' }, `${score} %`), h('div', { class: 'xp-gain' }, `+${out.gained} XP`), h('button', { class: 'btn', type: 'button', onclick: home }, 'Retour'));
+          store.award('licks', Math.min(40, 5 + shifts.length * 3), { activity: 'licks', label: `Relevé ${r.name}${shifts.length > 1 ? ' · 12 tonalités' : ''}`, score });
+                    box.replaceChildren(h('div', { class: 'score' }, `${score} %`), resultTag(score), h('button', { class: 'btn', type: 'button', onclick: home }, 'Retour'));
         },
       });
     };
@@ -543,8 +538,7 @@ export function voicings(root, app) {
     const ex = chordList(v)[0];
     const exNotes = ex.rel.map((x) => PC[(((ex.rootPc + x) % 12) + 12) % 12]);
     root.replaceChildren(
-      h('div', { class: 'page-head' }, h('h1', { class: 'display' }, 'Voicings et fioritures'),
-        h('p', { class: 'lead' }, 'Les voicings jazz les plus utilisés, à une et à deux mains, vérifiés au piano.')),
+      h('p', { class: 'lead' }, 'Les voicings jazz les plus utilisés, à une et à deux mains, vérifiés au piano.'),
       h('section', { class: 'card stack' },
         h('label', { for: 'vc-type' }, 'Voicing'),
         h('select', { id: 'vc-type', onchange: (e) => { vId = e.target.value; save(); home(); } },
@@ -568,7 +562,8 @@ export function voicings(root, app) {
         h('p', { class: 'muted small' }, `Ordre : ${keySeq().map((k) => nameFr(k)).join(', ')}.`),
         h('div', { class: 'row' },
           h('button', { class: 'btn ghost', type: 'button', onclick: async () => { await audio.unlock(); const base = (v.two ? 36 : 48) + ex.rootPc; audio.chord(ex.rel.map((x) => base + x), null, 2, 0.8); } }, 'Écouter'),
-          h('button', { class: 'btn', type: 'button', onclick: drill }, 'Commencer'))),
+          h('button', { class: 'btn', type: 'button', onclick: drill }, 'Commencer'),
+          bestTag(store.getBest(`voicing:${vId}${v.on === 'prog' ? `:${target}` : ''}`)))),
       h('h2', { class: 'hand-title' }, 'Fioritures'),
       h('p', { class: 'muted small' }, 'Associer un ornement à un style relève de la pratique des musiciens et des enseignants ; je n’ai pas de source écrite pour chacun. Niveau de preuve : avis d’experts.'),
       h('div', { class: 'grid2' }, FIORITURES.map((f) => h('section', { class: 'card stack' },
@@ -621,13 +616,12 @@ export function voicings(root, app) {
       cleanup();
       const score = Math.round((first / chords.length) * 100);
       store.setBest(`voicing:${vId}${v.on === 'prog' ? `:${target}` : ''}`, score);
-      const out = store.award('harmonie', Math.min(40, 8 + chords.length) + (score >= 85 ? 5 : 0), { activity: 'voicings', label: `Voicing ${v.name}${v.on === 'prog' && target !== 'prog' ? ` sur ${QUAL[target].sym}` : ''}${cycle !== 'one' ? ` · ${CHAINS.find((c) => c[0] === cycle)[1].split(' (')[0].toLowerCase()}` : ''}`, score });
-      app.celebrate(out);
-      root.replaceChildren(h('section', { class: 'card stack center' }, h('div', { class: 'score' }, `${score} %`), h('p', { class: 'muted' }, 'Accords trouvés du premier coup.'), h('div', { class: 'xp-gain' }, `+${out.gained} XP`),
+      store.award('harmonie', Math.min(40, 8 + chords.length) + (score >= 85 ? 5 : 0), { activity: 'voicings', label: `Voicing ${v.name}${v.on === 'prog' && target !== 'prog' ? ` sur ${QUAL[target].sym}` : ''}${cycle !== 'one' ? ` · ${CHAINS.find((c) => c[0] === cycle)[1].split(' (')[0].toLowerCase()}` : ''}`, score });
+            root.replaceChildren(h('section', { class: 'card stack center' }, h('div', { class: 'score' }, `${score} %`), h('p', { class: 'muted' }, 'Accords trouvés du premier coup.'), resultTag(score),
         h('div', { class: 'row center' }, h('button', { class: 'btn ghost', type: 'button', onclick: home }, 'Retour'), h('button', { class: 'btn', type: 'button', onclick: drill }, 'Rejouer'))));
     }
     root.replaceChildren(h('button', { class: 'back', type: 'button', onclick: home }, '← Retour'),
-      h('div', { class: 'page-head' }, h('h1', { class: 'display' }, v.name), h('p', { class: 'lead' }, v.two ? 'À deux mains : joue tout l’accord d’un coup.' : 'À une main.')),
+      h('h2', { class: 'hand-title' }, v.name), h('p', { class: 'lead' }, v.two ? 'À deux mains : joue tout l’accord d’un coup.' : 'À une main.'),
       h('section', { class: 'card stack' }, chips, msg, kb,
         h('div', { class: 'row' },
           h('button', { class: 'btn ghost sm', type: 'button', onclick: () => col.validate() }, 'Valider l’accord'),
@@ -636,99 +630,6 @@ export function voicings(root, app) {
   }
   home();
   return () => cleanup();
-}
-
-// ---------- Impro guidée ----------
-const CHANGE_EVERY = [['never', 'Jamais : une seule contrainte pour toute la session'], ['tours:1', 'À chaque tour de grille'], ['tours:2', 'Tous les 2 tours'], ['tours:4', 'Tous les 4 tours'], ['bars:4', 'Toutes les 4 mesures'], ['bars:8', 'Toutes les 8 mesures'], ['bars:16', 'Toutes les 16 mesures']];
-export function impro(root, app) {
-  const s = store.get();
-  let session = null;
-  const withGrid = s.songs.filter((x) => parseGrid(x.grid).bars.length);
-  function stop() { if (session) { session.stop(); session = null; } }
-  function home() {
-    stop();
-    const st = s.settings;
-    root.replaceChildren(
-      h('div', { class: 'page-head' }, h('h1', { class: 'display' }, 'Impro guidée'),
-        h('p', { class: 'lead' }, 'L’appli joue la grille et te donne une contrainte. Tu choisis laquelle, et tous les combien elle change.')),
-      h('section', { class: 'card stack' },
-        h('label', { for: 'im-src' }, 'Sur quoi improviser'),
-        h('select', { id: 'im-src' },
-          withGrid.map((x) => h('option', { value: `song:${x.id}`, selected: st.improSrc === `song:${x.id}` }, x.title)),
-          PROGRESSIONS.map((p) => h('option', { value: `prog:${p.id}`, selected: st.improSrc === `prog:${p.id}` }, `${p.name} (en do)`))),
-        h('label', { for: 'im-tempo' }, 'Tempo'),
-        h('select', { id: 'im-tempo' }, [80, 100, 120, 140, 160, 200].map((b) => h('option', { value: b, selected: (st.improTempo || 100) === b }, `${b} BPM`))),
-        h('label', { for: 'im-tours' }, 'Nombre de tours'),
-        h('select', { id: 'im-tours' }, [2, 4, 6, 8, 12, 16, 32].map((n) => h('option', { value: n, selected: (st.improTours || 4) === n }, `${n} tours`))),
-        h('label', { for: 'im-cons' }, 'Contrainte'),
-        h('select', { id: 'im-cons' }, h('option', { value: '-1', selected: (st.improCons ?? -1) === -1 }, 'Au hasard'),
-          CONSIGNES.map((c, i) => h('option', { value: i, selected: st.improCons === i }, c))),
-        h('label', { for: 'im-every' }, 'La contrainte change'),
-        h('select', { id: 'im-every' }, CHANGE_EVERY.map(([v, l]) => h('option', { value: v, selected: (st.improEvery || 'never') === v }, l))),
-        h('p', { class: 'muted small' }, 'Si tu choisis une contrainte précise, elle sert en premier, puis les suivantes arrivent au hasard quand elle change.'),
-        h('button', { class: 'btn', type: 'button', onclick: go }, 'Lancer')));
-  }
-  async function go() {
-    await audio.unlock();
-    const st = s.settings;
-    st.improSrc = document.getElementById('im-src').value;
-    st.improTempo = +document.getElementById('im-tempo').value;
-    st.improTours = +document.getElementById('im-tours').value;
-    st.improCons = +document.getElementById('im-cons').value;
-    st.improEvery = document.getElementById('im-every').value;
-    store.save();
-    let bars;
-    let meter = 4;
-    let title;
-    const [kind, id] = st.improSrc.split(':');
-    if (kind === 'song') {
-      const song = s.songs.find((x) => x.id === id);
-      bars = parseGrid(song.grid).bars;
-      meter = song.meter;
-      title = song.title;
-    } else {
-      const p = PROGRESSIONS.find((x) => x.id === id);
-      bars = realize(p, KEYS[0]).map((c) => ({ chords: [{ name: c.symbol, root: c.rootPc, semis: c.semis, bass: c.rootPc }] }));
-      title = p.name;
-    }
-    const first = st.improCons >= 0 ? CONSIGNES[st.improCons] : null;
-    const consignes = first ? [first, ...shuffle(CONSIGNES.filter((c) => c !== first))] : shuffle(CONSIGNES);
-    const [unit, nStr] = st.improEvery === 'never' ? ['never', '0'] : st.improEvery.split(':');
-    const span = unit === 'bars' ? +nStr : unit === 'tours' ? +nStr * bars.length : Infinity; // mesures par contrainte
-    const nextEl = h('p', { class: 'muted small' }, '');
-    const big = h('p', { class: 'consigne' }, consignes[0]);
-    const info = h('p', { class: 'muted small' }, 'Décompte…');
-    const chordNow = h('p', { class: 'hand big-notes' }, '');
-    const started = performance.now();
-    root.replaceChildren(h('section', { class: 'card stack center' }, h('span', { class: 'muted small' }, title), big, nextEl, chordNow, info,
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => stop() }, 'Arrêter')));
-    const pat = allPatterns().find((x) => x.id === (st.paPattern || 'charleston')) || allPatterns()[0];
-    session = playalong.start({
-      bars, meter, bpm: st.improTempo, swing: true, compPattern: pat.bars[0], opts: { bass: true, comp: true, click: '2-4' }, loops: st.improTours,
-      onBar: (b, k, count) => {
-        if (b < 0) { info.textContent = `Décompte : ${count}`; return; }
-        const tour = Math.floor(k / bars.length);
-        const ci = span === Infinity ? 0 : Math.floor(k / span);
-        big.textContent = consignes[ci % consignes.length];
-        const left = span === Infinity ? null : span - (k % span);
-        const totalLeft = st.improTours * bars.length - k;
-        nextEl.textContent = left == null || left >= totalLeft ? 'Même contrainte jusqu’à la fin.'
-          : left === 1 ? `Dernière mesure. Ensuite : ${consignes[(ci + 1) % consignes.length]}` : `Nouvelle contrainte dans ${left} mesures.`;
-        chordNow.textContent = bars[b].chords.map((c) => c.name).join('  ');
-        info.textContent = `Tour ${tour + 1} / ${st.improTours} · mesure ${b + 1}`;
-      },
-      onEnd: () => {
-        session = null;
-        const mins = Math.max(1, Math.round((performance.now() - started) / 60000));
-        const out = store.award('impro', Math.min(40, mins * 3), { activity: 'impro', label: `Impro guidée · ${title}`, minutes: mins, song: kind === 'song' ? id : null });
-        app.celebrate(out);
-        toast(`+${out.gained} XP`);
-        home();
-      },
-    });
-  }
-  home();
-  return stop;
 }
 
 // ---------- Dictée de motifs (Oreille) ----------
@@ -790,9 +691,8 @@ export function motifs(stage, app, L, onBack) {
     cleanup();
     const pct = Math.round((correct / SESSION) * 100);
     store.setBest(`motifs:N${L.n}`, pct);
-    const out = store.award('oreille', correct * 3 + (correct >= 7 ? 5 : 0), { activity: 'oreille', label: `Dictée de motifs · niveau ${L.n}`, score: pct, correct, total: SESSION });
-    app.celebrate(out);
-    stage.replaceChildren(h('div', { class: 'score' }, `${correct} / ${SESSION}`), h('div', { class: 'xp-gain' }, `+${out.gained} XP`),
+    store.award('oreille', correct * 3 + (correct >= 7 ? 5 : 0), { activity: 'oreille', label: `Dictée de motifs · niveau ${L.n}`, score: pct, correct, total: SESSION });
+        stage.replaceChildren(h('div', { class: 'score' }, `${correct} / ${SESSION}`), resultTag(pct),
       h('div', { class: 'row center' }, h('button', { class: 'btn ghost', type: 'button', onclick: onBack }, 'Niveaux'), h('button', { class: 'btn', type: 'button', onclick: () => motifs(stage, app, L, onBack) }, 'Encore une série')));
   }
   next();

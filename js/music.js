@@ -70,6 +70,7 @@ export const CHORDS = {
   mmaj7: { sym: 'm(maj7)', fr: 'mineur majeur 7', iv: [[0, 0], [2, 3], [4, 7], [6, 11]], formula: 'tierce mineure, quinte juste, septième majeure' },
   maj7s5: { sym: 'maj7♯5', fr: 'majeur 7 quinte augmentée', iv: [[0, 0], [2, 4], [4, 8], [6, 11]], formula: 'tierce majeure, quinte augmentée, septième majeure' },
   m6: { sym: 'm6', fr: 'mineur 6', iv: [[0, 0], [2, 3], [4, 7], [5, 9]], formula: 'tierce mineure, quinte juste, sixte majeure' },
+  dom7s5: { sym: '7♯5', fr: 'septième quinte augmentée', iv: [[0, 0], [2, 4], [4, 8], [6, 10]], formula: 'tierce majeure, quinte augmentée, septième mineure' },
 };
 // ---------- Gammes, modes et harmonisation ----------
 export const FAMILIES = {

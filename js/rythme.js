@@ -1,5 +1,5 @@
 // Module Rythme : placements de main gauche joués au piano (ou tapés), mesurés à la milliseconde.
-import { h, svg, toast, sleep, icon } from './ui.js';
+import { h, svg, toast, sleep, icon, bestTag, resultTag } from './ui.js';
 import * as audio from './audio.js';
 import * as midi from './midi.js';
 import * as store from './store.js';
@@ -82,9 +82,7 @@ function patternNotation(pattern) {
 
 export function render(el, app, params = {}) {
   const s = store.get();
-  const lvl = store.skillLevel('rythme').level;
-  let current = findPattern(params.pattern) || PATTERNS.find((p) => p.level <= lvl && !s.best[`rythme:${p.id}`]) || PATTERNS[0];
-  if (current.level > lvl) current = PATTERNS[0];
+  let current = findPattern(params.pattern) || PATTERNS.find((p) => !s.best[`rythme:${p.id}`]) || PATTERNS[0];
   let running = null;
   let stopTap = null;
 
@@ -94,9 +92,7 @@ export function render(el, app, params = {}) {
   function list() {
     root.replaceChildren();
     root.append(
-      h('div', { class: 'page-head' },
-        h('h1', { class: 'display' }, 'Rythme'),
-        h('p', { class: 'lead' }, 'Joue le placement demandé au piano, sur le métronome. L’appli mesure ton écart à chaque attaque.')),
+      h('p', { class: 'lead' }, 'Joue le placement demandé au piano, sur le métronome. L’appli mesure ton écart à chaque attaque.'),
     );
     if (!s.settings.calibrated) {
       root.append(h('section', { class: 'card note-card' },
@@ -106,15 +102,11 @@ export function render(el, app, params = {}) {
     }
     const grid = h('div', { class: 'grid2' });
     PATTERNS.forEach((p) => {
-      const locked = p.level > lvl;
       const best = s.best[`rythme:${p.id}`];
-      grid.append(h('button', {
-        type: 'button', class: `card pick${locked ? ' locked' : ''}`, disabled: locked,
-        onclick: () => setup(p, false),
-      },
-      h('span', { class: 'pick-title' }, locked ? icon('lock', 'ic sm') : null, p.name),
-      patternNotation(p),
-      h('span', { class: 'muted small' }, locked ? `Débloqué au niveau ${p.level} de Travail` : best != null ? `Meilleur score : ${best} %` : 'Pas encore joué')));
+      grid.append(h('button', { type: 'button', class: 'card pick', onclick: () => setup(p, false) },
+        h('span', { class: 'pick-title' }, p.name),
+        patternNotation(p),
+        bestTag(best)));
     });
     root.append(grid);
     root.append(h('div', { class: 'card-head' }, h('h2', { class: 'hand-title' }, 'Mes rythmes'),
@@ -249,7 +241,7 @@ export function render(el, app, params = {}) {
     const stop = () => {
       clearInterval(timer); cancelAnimationFrame(raf);
       const mins = Math.round((performance.now() - started) / 60000);
-      if (mins >= 1) { const out = store.award('rythme', Math.min(30, mins * 2), { activity: 'rythme', label: `${cfg.pattern.name} au métronome · ${mins} min`, minutes: mins, pattern: cfg.pattern.id, bpm }); app.celebrate(out); toast(`+${out.gained} XP`); }
+      if (mins >= 1) { store.award('rythme', Math.min(30, mins * 2), { activity: 'rythme', label: `${cfg.pattern.name} au métronome · ${mins} min`, minutes: mins, pattern: cfg.pattern.id, bpm }); toast(`${mins} min au métronome notées.`); }
     };
     stopTap = stop;
     root.replaceChildren(h('section', { class: 'card stack center run' },
@@ -350,7 +342,7 @@ export function render(el, app, params = {}) {
     store.setSetting('latencyMs', lat);
     store.setSetting('calibrated', true);
     root.append(h('section', { class: 'card stack' }, h('h2', null, 'Calibrage enregistré'),
-      h('p', null, `Décalage mesuré : ${lat} ms. Il sera retiré de tous tes prochains exercices. Tu peux recalibrer depuis le Journal si tu changes d’appareil ou de câble.`),
+      h('p', null, `Décalage mesuré : ${lat} ms. Il sera retiré de tous tes prochains exercices. Tu peux recalibrer depuis les réglages (roue dentée en haut à droite) si tu changes d’appareil ou de câble.`),
       h('button', { class: 'btn', type: 'button', onclick: list }, 'Choisir un rythme')));
   }
 
@@ -358,9 +350,8 @@ export function render(el, app, params = {}) {
     const xpRaw = Math.round(20 * r.score / 100) + (r.score >= 85 ? 10 : 0);
     const prevBest = s.best[`rythme:${cfg.pattern.id}`];
     store.setBest(`rythme:${cfg.pattern.id}`, r.score);
-    const out = store.award('rythme', xpRaw, { activity: 'rythme', label: `${cfg.pattern.name} · ${cfg.bpm} BPM`, score: r.score, pattern: cfg.pattern.id, bpm: cfg.bpm });
-    app.celebrate(out);
-
+    store.award('rythme', xpRaw, { activity: 'rythme', label: `${cfg.pattern.name} · ${cfg.bpm} BPM`, score: r.score, pattern: cfg.pattern.id, bpm: cfg.bpm });
+    
     let tendency = 'Pas assez d’attaques pour mesurer une tendance.';
     if (r.meanDev != null) {
       const m = Math.round(r.meanDev);
@@ -372,7 +363,7 @@ export function render(el, app, params = {}) {
       h('section', { class: 'card stack' },
         h('div', { class: 'result-head' },
           h('div', null, h('div', { class: 'score' }, `${r.score} %`), h('div', { class: 'muted small' }, `${cfg.pattern.name} · ${cfg.bpm} BPM${cfg.swing ? ' · swing' : ''}`)),
-          h('div', { class: 'xp-gain' }, `+${out.gained} XP`, out.capped ? h('span', { class: 'muted small' }, ' (plafond du jour)') : null)),
+          resultTag(r.score)),
         prevBest != null && r.score > prevBest ? h('p', { class: 'good' }, `Nouveau record (avant : ${prevBest} %)`) : null,
         h('p', null, tendency),
         h('div', { class: 'chips' },

@@ -2,6 +2,7 @@
 // Types de source : « encyclopédie » (Britannica), « Wikipédia » (encyclopédie collaborative),
 // « presse spécialisée » (magazines et sites de musique), « disquaire / salle » (pages professionnelles).
 import { COURANTS, QUIZ_COURANTS } from './courants-data.js';
+import { QUIZ_FRISE } from './frise-data.js';
 
 export { COURANTS };
 
@@ -391,5 +392,7 @@ QUIZ.push(
 
 // À ajouter à la fin : les cartes gardent leur historique grâce à leur position dans la liste.
 QUIZ.push(...QUIZ_COURANTS);
+// Puis les questions de la frise (décembre 2026), toujours à la fin.
+QUIZ.push(...QUIZ_FRISE);
 
 export const ALL_FICHES = [...MUSICIENS.map((f) => ({ ...f, cat: 'Musicien' })), ...STANDARDS.map((f) => ({ ...f, cat: 'Standard' })), ...COURANTS.map((f) => ({ ...f, cat: 'Courant' }))];
