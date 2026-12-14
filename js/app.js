@@ -29,40 +29,40 @@ const SECTIONS = {
     label: 'Travail', icon: 'metronome', color: '#0F766E', sub: 'Rythme, licks, suites d’accords',
     intro: 'Au piano : la mise en place, le vocabulaire et les enchaînements.',
     items: [
-      { id: 'rythme', label: 'Rythme', icon: 'metronome', keys: pre('rythme:'), run: (el, p) => rythme.render(el, app, p) },
-      { id: 'licks', label: 'Licks', icon: 'licks', keys: lickKey, run: (el) => v3.licks(el, app) },
-      { id: 'suites', label: 'Suites d’accords', icon: 'suites', keys: pre('suite:'), run: (el) => travail2.suites(el, app) },
+      { id: 'rythme', sub: 'Le placement, au métronome', color: '#0F766E', label: 'Rythme', icon: 'metronome', keys: pre('rythme:'), run: (el, p) => rythme.render(el, app, p) },
+      { id: 'licks', sub: 'Bebop, blues, funk, neo soul, modal', color: '#0E6E8C', label: 'Licks', icon: 'licks', keys: lickKey, run: (el) => v3.licks(el, app) },
+      { id: 'suites', sub: 'Les grandes progressions', color: '#2F7D4A', label: 'Suites d’accords', icon: 'suites', keys: pre('suite:'), run: (el) => travail2.suites(el, app) },
     ],
   },
   harmonie: {
     label: 'Harmonie', icon: 'chord', color: '#6D4AC9', sub: 'Harmonisation, voicings, gammes',
     intro: 'Les accords de chaque gamme, les voicings et les gammes, joués au piano.',
     items: [
-      { id: 'harmonisation', label: 'Harmonisation', icon: 'layers', keys: pre('harmo:'), run: (el) => modes.harmonisation(el, app) },
-      { id: 'voicings', label: 'Voicings', icon: 'piano', keys: pre('voicing:'), run: (el) => v3.voicings(el, app) },
-      { id: 'gammes', label: 'Gammes', icon: 'stairs', keys: pre('gamme:'), run: (el) => modes.gammes(el, app) },
+      { id: 'harmonisation', sub: 'Les accords de chaque gamme, leurs modes et leurs couleurs', color: '#6D4AC9', label: 'Harmonisation', icon: 'layers', keys: pre('harmo:'), run: (el) => modes.harmonisation(el, app) },
+      { id: 'voicings', sub: 'À une et à deux mains', color: '#8A3FB0', label: 'Voicings', icon: 'piano', keys: pre('voicing:'), run: (el) => v3.voicings(el, app) },
+      { id: 'gammes', sub: 'Majeures, mineures, symétriques, blues', color: '#4C4FD0', label: 'Gammes', icon: 'stairs', keys: pre('gamme:'), run: (el) => modes.gammes(el, app) },
     ],
   },
   oreille: {
     label: 'Oreille', icon: 'earshape', color: '#2563C9', sub: 'Intervalles, accords, progressions, motifs, théorie',
     intro: 'Reconnaître ce que tu entends, et la théorie qui va avec.',
     items: [
-      { id: 'intervalles', label: 'Intervalles', icon: 'interval', keys: pre('intervalles:N'), run: (el) => oreille.render(el, app, { mode: 'intervalles' }) },
-      { id: 'accords', label: 'Accords', icon: 'chord', keys: pre('accords:N'), run: (el) => oreille.render(el, app, { mode: 'accords' }) },
-      { id: 'progressions', label: 'Progressions', icon: 'suites', keys: pre('progressions:N'), run: (el) => oreille.render(el, app, { mode: 'progressions' }) },
-      { id: 'motifs', label: 'Motifs', icon: 'contour', keys: pre('motifs:N'), run: (el) => oreille.render(el, app, { mode: 'motifs' }) },
-      { id: 'theorie', label: 'Théorie', icon: 'notebook', keys: pre('theorie:N'), run: (el) => oreille.render(el, app, { mode: 'theorie' }) },
+      { id: 'intervalles', sub: 'Nommer l’écart', color: '#2563C9', label: 'Intervalles', icon: 'interval', keys: pre('intervalles:N'), run: (el) => oreille.render(el, app, { mode: 'intervalles' }) },
+      { id: 'accords', sub: 'Reconnaître la couleur', color: '#0E7490', label: 'Accords', icon: 'chord', keys: pre('accords:N'), run: (el) => oreille.render(el, app, { mode: 'accords' }) },
+      { id: 'progressions', sub: 'Reconnaître les enchaînements', color: '#4F46E5', label: 'Progressions', icon: 'suites', keys: pre('progressions:N'), run: (el) => oreille.render(el, app, { mode: 'progressions' }) },
+      { id: 'motifs', sub: 'Dictée à rejouer', color: '#1E6F9F', label: 'Motifs', icon: 'contour', keys: pre('motifs:N'), run: (el) => oreille.render(el, app, { mode: 'motifs' }) },
+      { id: 'theorie', sub: 'Degrés, accords, modes', color: '#475B7A', label: 'Théorie', icon: 'notebook', keys: pre('theorie:N'), run: (el) => oreille.render(el, app, { mode: 'theorie' }) },
     ],
   },
   culture: {
     label: 'Culture', icon: 'culture', color: '#B4621A', sub: 'Musiciens, courants, frise, quiz',
     intro: 'Quelques minutes pour te cultiver. Chaque fait est sourcé.',
     items: [
-      { id: 'jour', label: 'Fiche du jour', icon: 'calendar' },
-      { id: 'musiciens', label: 'Musiciens', icon: 'person' },
-      { id: 'courants', label: 'Courants du jazz', icon: 'branches' },
-      { id: 'frise', label: 'Frise', icon: 'timeline' },
-      { id: 'quiz', label: 'Quiz', icon: 'quiz', keys: (k) => ['culture:quiz:culture', 'culture:quiz:harmonie', 'culture:quiz:ecriture'].includes(k) },
+      { id: 'jour', sub: 'Une fiche sourcée chaque jour', color: '#B4621A', label: 'Fiche du jour', icon: 'calendar' },
+      { id: 'musiciens', sub: 'Tes artistes', color: '#B23B30', label: 'Musiciens', icon: 'person' },
+      { id: 'courants', sub: 'Du ragtime à la neo soul', color: '#8A6414', label: 'Courants du jazz', icon: 'branches' },
+      { id: 'frise', sub: 'De 1900 à aujourd’hui', color: '#9C4A1E', label: 'Frise', icon: 'timeline' },
+      { id: 'quiz', sub: 'Culture, harmonie, écriture', color: '#B86E10', label: 'Quiz', icon: 'quiz', keys: (k) => ['culture:quiz:culture', 'culture:quiz:harmonie', 'culture:quiz:ecriture'].includes(k) },
     ].map((it) => ({ ...it, run: (el) => culture.render(el, app, { tab: it.id }) })),
   },
 };
@@ -137,7 +137,8 @@ function home(el) {
     h('nav', { class: 'tiles', 'aria-label': 'Rubriques' }, HOME.map(([id, extra]) => {
       const sec = SECTIONS[id] || extra;
       const prog = SECTIONS[id] ? progLine(sectionProgress(id)) : h('span', { class: 'prog' }, `${store.get().songs.length} morceau${store.get().songs.length > 1 ? 'x' : ''}`);
-      return h('a', { class: `tile${id === 'morceaux' ? ' wide' : ''}`, href: `#${id}`, style: { '--sec': sec.color } },
+      return h('a', { class: `tile${id === 'morceaux' ? ' wide' : ''}`, href: `#${id}`, style: { '--c': sec.color } },
+        h('span', { class: 'app-bg', 'aria-hidden': 'true' }, icon(sec.icon)),
         h('span', { class: 'app-ic' }, icon(sec.icon)),
         h('span', { class: 'tile-text' }, h('strong', null, sec.label), h('span', { class: 'sub' }, sec.sub)),
         prog);
@@ -149,10 +150,11 @@ function hub(el, sec) {
   el.append(
     sec === 'culture' ? band(['piano', 'trompette', 'saxo', 'contrebasse', 'guitare', 'batterie'], 3.5) : null,
     h('p', { class: 'lead' }, S.intro),
-    h('nav', { class: 'apps', 'aria-label': S.label, style: { '--sec': S.color } }, S.items.map((it) => h('a', { class: 'app-item', href: `#${sec}/${it.id}` },
+    h('nav', { class: `apps n${S.items.length}`, 'aria-label': S.label }, S.items.map((it, i) => h('a', { class: `app-item${S.items.length % 2 && i === 0 ? ' wide' : ''}`, href: `#${sec}/${it.id}`, style: { '--c': it.color || S.color } },
+      h('span', { class: 'app-bg', 'aria-hidden': 'true' }, icon(it.icon)),
       h('span', { class: 'app-ic' }, icon(it.icon)),
-      h('span', { class: 'name' }, it.label),
-      it.keys ? progLine(progressOf(it.keys)) : null))));
+      h('span', { class: 'app-text' }, h('span', { class: 'name' }, it.label), it.sub ? h('span', { class: 'sub' }, it.sub) : null,
+        it.keys ? progLine(progressOf(it.keys)) : null)))));
 }
 
 function settings(el) {

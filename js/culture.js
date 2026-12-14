@@ -147,9 +147,10 @@ export function render(el, app, params = {}) {
     if (topic === 'harmonisation' || topic === 'modes') topic = 'harmonie';
     const counts = { culture: QUIZ.length, harmonie: null, ecriture: REGLES.length + PARTITIONS.length };
     const choose = () => {
+      root.classList.add('fill');
       root.replaceChildren(
         h('p', { class: 'lead' }, 'Choisis un thème : 8 questions. Celles que tu rates reviennent plus souvent.'),
-        h('div', { class: 'topics' }, TOPICS.map((t) => h('button', { type: 'button', class: 'topic', style: { '--sec': t.color }, onclick: () => { store.setSetting('quizTheme', t.id); run(t); } },
+        h('div', { class: 'topics' }, TOPICS.map((t) => h('button', { type: 'button', class: 'topic', style: { '--c': t.color }, onclick: () => { store.setSetting('quizTheme', t.id); run(t); } },
           h('span', { class: 'app-ic' }, icon(t.icon)),
           h('span', { class: 'topic-text' }, h('strong', null, t.label), h('span', { class: 'sub' }, t.desc),
             counts[t.id] ? h('span', { class: 'sub' }, `${counts[t.id]} questions`) : h('span', { class: 'sub' }, 'Questions générées sur toutes les gammes')),
@@ -160,6 +161,7 @@ export function render(el, app, params = {}) {
       let i = 0;
       let correct = 0;
       const stage = h('section', { class: 'card stack' });
+      root.classList.remove('fill');
       root.replaceChildren(h('div', { class: 'row' }, h('button', { class: 'linkish small', type: 'button', onclick: choose }, '← Thèmes'), h('span', { class: 'spacer' }), h('span', { class: 'tag' }, t.label)), stage);
       const next = () => {
         if (i >= qs.length) {
